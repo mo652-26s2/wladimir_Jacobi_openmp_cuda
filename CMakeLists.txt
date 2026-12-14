@@ -33,12 +33,10 @@ if(JACOBI_CUDA)
   include(CheckLanguage)
   check_language(CUDA)
   if(CMAKE_CUDA_COMPILER)
-    if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-      if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
-        set(CMAKE_CUDA_ARCHITECTURES native)   # GPU do nó de compilação
-      else()
-        set(CMAKE_CUDA_ARCHITECTURES 70 80)
-      endif()
+    # Arquitetura: scripts/build.sh passa a da GPU do nó (nvidia-smi compute_cap).
+    # Sem isso, compila para uma lista ampla (Pascal ... Hopper).
+    if(NOT CMAKE_CUDA_ARCHITECTURES)
+      set(CMAKE_CUDA_ARCHITECTURES 61 70 75 80 86 89 90)
     endif()
     enable_language(CUDA)
     find_package(CUDAToolkit REQUIRED)
@@ -47,7 +45,7 @@ if(JACOBI_CUDA)
     target_link_libraries(jacobi PRIVATE CUDA::cudart)
     set_target_properties(jacobi PROPERTIES CUDA_STANDARD 17)
     target_compile_options(jacobi PRIVATE
-      $<$<COMPILE_LANGUAGE:CUDA>:-lineinfo>
+      "$<$<COMPILE_LANGUAGE:CUDA>:-lineinfo;-Wno-deprecated-gpu-targets>"
       $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
     if(JACOBI_PTXAS_VERBOSE)
       target_compile_options(jacobi PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-Xptxas=-v>)
