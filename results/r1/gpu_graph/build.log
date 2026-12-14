@@ -1,0 +1,90 @@
+-- The C compiler identification is GNU 11.5.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Found OpenMP_C: -fopenmp (found version "4.5") 
+-- Found OpenMP: TRUE (found version "4.5")  
+-- Looking for a CUDA compiler
+-- Looking for a CUDA compiler - /usr/local/cuda-12.8/bin/nvcc
+-- The CUDA compiler identification is NVIDIA 12.8.93
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-12.8/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Unable to find cublas_v2.h in either "/usr/local/cuda-12.8/include" or "/usr/math_libs/include"
+-- Found CUDAToolkit: /usr/local/cuda-12.8/include (found version "12.8.93") 
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- CUDA: 12.8.93, arquiteturas 61
+-- Jacobi: Release, real=double
+-- Configuring done (5.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/wladimir.carrillo/documentos/wladimir_Jacobi_openmp_cuda/build-202645
+[ 28%] Building C object CMakeFiles/jacobi.dir/src/main.c.o
+[ 42%] Building C object CMakeFiles/jacobi.dir/src/config.c.o
+[ 71%] Building C object CMakeFiles/jacobi.dir/src/jacobi_cpu.c.o
+[ 71%] Building C object CMakeFiles/jacobi.dir/src/grid.c.o
+[ 85%] Building C object CMakeFiles/jacobi.dir/src/verify.c.o
+[ 85%] Building CUDA object CMakeFiles/jacobi.dir/src/jacobi_cuda.cu.o
+[100%] Linking CUDA executable jacobi
+[100%] Built target jacobi
+binário: /home/wladimir.carrillo/documentos/wladimir_Jacobi_openmp_cuda/build-202645/jacobi
+seq          sequencial (referência)
+omp_naive    OpenMP inicial: parallel for por iteração
+omp          OpenMP: região única, simd, first touch
+omp_tb       OpenMP: bloqueio temporal (-T, -B)
+copy_omp     OpenMP: cópia (banda de memória)
+cuda_naive   CUDA: 1 thread por ponto, memória global
+cuda_shared  CUDA: tile em memória compartilhada
+cuda_coarse  CUDA: C pontos por thread (registradores)
+cuda_tb      CUDA: bloqueio temporal em memória compartilhada
+copy_cuda    CUDA: cópia (banda de memória)
+-- The C compiler identification is GNU 11.5.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Found OpenMP_C: -fopenmp (found version "4.5") 
+-- Found OpenMP: TRUE (found version "4.5")  
+-- Looking for a CUDA compiler
+-- Looking for a CUDA compiler - /usr/local/cuda-12.8/bin/nvcc
+-- The CUDA compiler identification is NVIDIA 12.8.93
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-12.8/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Unable to find cublas_v2.h in either "/usr/local/cuda-12.8/include" or "/usr/math_libs/include"
+-- Found CUDAToolkit: /usr/local/cuda-12.8/include (found version "12.8.93") 
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- CUDA: 12.8.93, arquiteturas 61
+-- Jacobi: Release, real=float
+-- Configuring done (4.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/wladimir.carrillo/documentos/wladimir_Jacobi_openmp_cuda/build-202645-float
+[ 28%] Building C object CMakeFiles/jacobi.dir/src/main.c.o
+[ 28%] Building C object CMakeFiles/jacobi.dir/src/config.c.o
+[ 71%] Building C object CMakeFiles/jacobi.dir/src/jacobi_cpu.c.o
+[ 71%] Building C object CMakeFiles/jacobi.dir/src/grid.c.o
+[ 85%] Building C object CMakeFiles/jacobi.dir/src/verify.c.o
+[ 85%] Building CUDA object CMakeFiles/jacobi.dir/src/jacobi_cuda.cu.o
+[100%] Linking CUDA executable jacobi
+[100%] Built target jacobi
+binário: /home/wladimir.carrillo/documentos/wladimir_Jacobi_openmp_cuda/build-202645-float/jacobi
+seq          sequencial (referência)
+omp_naive    OpenMP inicial: parallel for por iteração
+omp          OpenMP: região única, simd, first touch
+omp_tb       OpenMP: bloqueio temporal (-T, -B)
+copy_omp     OpenMP: cópia (banda de memória)
+cuda_naive   CUDA: 1 thread por ponto, memória global
+cuda_shared  CUDA: tile em memória compartilhada
+cuda_coarse  CUDA: C pontos por thread (registradores)
+cuda_tb      CUDA: bloqueio temporal em memória compartilhada
+copy_cuda    CUDA: cópia (banda de memória)

@@ -1,0 +1,241 @@
++  jacobi -v cuda_naive -n 128 -G 0 -g graph
+# jacobi variante=cuda_naive real=double N=128 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: calculada (seq) em 0.006 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,0,0,0,0.003204,0.003103,0.000062,0.000040,5.1168,81.869,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,0,0,1,0.003149,0.003054,0.000057,0.000039,5.1992,83.187,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,0,0,2,0.003242,0.003145,0.000059,0.000039,5.0485,80.776,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 128 -G 2 -g graph
+# jacobi variante=cuda_naive real=double N=128 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.000 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,2,0,0,0.001942,0.001839,0.000063,0.000040,8.6331,138.129,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,2,0,1,0.001954,0.001850,0.000065,0.000039,8.5804,137.286,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,2,0,2,0.001937,0.001831,0.000067,0.000039,8.6711,138.737,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 128 -G 10 -g graph
+# jacobi variante=cuda_naive real=double N=128 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.000 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,10,0,0,0.001835,0.001734,0.000062,0.000039,9.1577,146.522,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,10,0,1,0.001857,0.001759,0.000059,0.000039,9.0244,144.390,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,10,0,2,0.001835,0.001737,0.000059,0.000039,9.1415,146.263,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 128 -G 50 -g graph
+# jacobi variante=cuda_naive real=double N=128 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.000 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,50,0,0,0.001862,0.001759,0.000063,0.000039,9.0244,144.390,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,50,0,1,0.001888,0.001788,0.000061,0.000039,8.8797,142.075,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,50,0,2,0.001864,0.001758,0.000066,0.000039,9.0296,144.474,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 128 -G 200 -g graph
+# jacobi variante=cuda_naive real=double N=128 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.000 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,200,0,0,0.002055,0.001950,0.000064,0.000042,8.1429,130.287,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,200,0,1,0.002078,0.001975,0.000062,0.000041,8.0373,128.596,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,128,1000,0,1,0,0,0,32,8,0,200,0,2,0.002039,0.001938,0.000061,0.000040,8.1908,131.053,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_tb -n 128 -G 50 -g graph
+# jacobi variante=cuda_tb real=double N=128 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.000 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_tb,double,128,1000,0,1,2,0,0,32,32,0,50,0,0,0.002358,0.002258,0.000061,0.000040,7.0312,112.500,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,128,1000,0,1,2,0,0,32,32,0,50,0,1,0.002381,0.002282,0.000059,0.000039,6.9555,111.289,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,128,1000,0,1,2,0,0,32,32,0,50,0,2,0.002354,0.002257,0.000058,0.000039,7.0344,112.551,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 256 -G 0 -g graph
+# jacobi variante=cuda_naive real=double N=256 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: calculada (seq) em 0.027 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,0,0,0,0.004324,0.004027,0.000174,0.000122,16.0198,256.317,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,0,0,1,0.004359,0.004043,0.000196,0.000121,15.9584,255.335,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,0,0,2,0.004349,0.004043,0.000183,0.000123,15.9587,255.339,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 256 -G 2 -g graph
+# jacobi variante=cuda_naive real=double N=256 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.001 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,2,0,0,0.004007,0.003704,0.000182,0.000121,17.4188,278.701,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,2,0,1,0.003990,0.003689,0.000181,0.000119,17.4865,279.784,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,2,0,2,0.003995,0.003696,0.000179,0.000120,17.4574,279.319,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 256 -G 10 -g graph
+# jacobi variante=cuda_naive real=double N=256 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.001 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,10,0,0,0.003898,0.003596,0.000177,0.000124,17.9396,287.034,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,10,0,1,0.003901,0.003599,0.000183,0.000119,17.9243,286.789,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,10,0,2,0.003900,0.003600,0.000179,0.000120,17.9192,286.707,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 256 -G 50 -g graph
+# jacobi variante=cuda_naive real=double N=256 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.001 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,50,0,0,0.003921,0.003625,0.000176,0.000119,17.7977,284.763,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,50,0,1,0.003919,0.003623,0.000177,0.000119,17.8078,284.924,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,50,0,2,0.003917,0.003622,0.000176,0.000119,17.8128,285.005,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 256 -G 200 -g graph
+# jacobi variante=cuda_naive real=double N=256 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.001 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,200,0,0,0.004108,0.003805,0.000180,0.000122,16.9548,271.276,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,200,0,1,0.004111,0.003804,0.000186,0.000120,16.9593,271.349,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,256,1000,0,1,0,0,0,32,8,0,200,0,2,0.004098,0.003803,0.000175,0.000121,16.9639,271.422,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_tb -n 256 -G 50 -g graph
+# jacobi variante=cuda_tb real=double N=256 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.001 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_tb,double,256,1000,0,1,2,0,0,32,32,0,50,0,0,0.006373,0.006072,0.000181,0.000120,10.6247,169.995,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,256,1000,0,1,2,0,0,32,32,0,50,0,1,0.006364,0.006069,0.000177,0.000118,10.6300,170.080,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,256,1000,0,1,2,0,0,32,32,0,50,0,2,0.006365,0.006071,0.000175,0.000118,10.6264,170.022,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 512 -G 0 -g graph
+# jacobi variante=cuda_naive real=double N=512 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.003 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,0,0,0,0.019058,0.018144,0.000571,0.000342,14.3351,229.362,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,0,0,1,0.019053,0.018141,0.000571,0.000341,14.3375,229.401,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,0,0,2,0.019055,0.018149,0.000563,0.000343,14.3311,229.297,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 512 -G 2 -g graph
+# jacobi variante=cuda_naive real=double N=512 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.003 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,2,0,0,0.018371,0.017445,0.000583,0.000343,14.9098,238.557,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,2,0,1,0.018346,0.017441,0.000566,0.000339,14.9133,238.613,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,2,0,2,0.018384,0.017449,0.000594,0.000341,14.9063,238.501,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 512 -G 10 -g graph
+# jacobi variante=cuda_naive real=double N=512 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.003 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,10,0,0,0.018222,0.017284,0.000590,0.000348,15.0485,240.776,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,10,0,1,0.018221,0.017281,0.000596,0.000344,15.0513,240.821,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,10,0,2,0.018243,0.017309,0.000587,0.000347,15.0271,240.434,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 512 -G 50 -g graph
+# jacobi variante=cuda_naive real=double N=512 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.003 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,50,0,0,0.018335,0.017375,0.000604,0.000356,14.9697,239.516,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,50,0,1,0.018303,0.017382,0.000578,0.000342,14.9634,239.415,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,50,0,2,0.018261,0.017372,0.000548,0.000341,14.9722,239.556,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 512 -G 200 -g graph
+# jacobi variante=cuda_naive real=double N=512 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.003 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,200,0,0,0.018691,0.017743,0.000593,0.000355,14.6594,234.551,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,200,0,1,0.018675,0.017731,0.000596,0.000348,14.6696,234.713,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,512,1000,0,1,0,0,0,32,8,0,200,0,2,0.018658,0.017746,0.000565,0.000347,14.6569,234.510,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_tb -n 512 -G 50 -g graph
+# jacobi variante=cuda_tb real=double N=512 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.003 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_tb,double,512,1000,0,1,2,0,0,32,32,0,50,0,0,0.021041,0.020112,0.000580,0.000349,12.9323,206.917,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,512,1000,0,1,2,0,0,32,32,0,50,0,1,0.021012,0.020106,0.000564,0.000341,12.9363,206.981,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,512,1000,0,1,2,0,0,32,32,0,50,0,2,0.021013,0.020098,0.000574,0.000342,12.9416,207.065,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 1024 -G 0 -g graph
+# jacobi variante=cuda_naive real=double N=1024 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.005 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,0,0,0,0.070934,0.067718,0.001951,0.001265,15.4240,246.784,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,0,0,1,0.070895,0.067737,0.001937,0.001221,15.4198,246.717,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,0,0,2,0.070867,0.067726,0.001936,0.001204,15.4221,246.754,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 1024 -G 2 -g graph
+# jacobi variante=cuda_naive real=double N=1024 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.004 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,2,0,0,0.070442,0.067165,0.001968,0.001308,15.5510,248.816,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,2,0,1,0.070322,0.067151,0.001945,0.001226,15.5543,248.869,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,2,0,2,0.070328,0.067148,0.001957,0.001223,15.5550,248.880,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 1024 -G 10 -g graph
+# jacobi variante=cuda_naive real=double N=1024 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.004 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,10,0,0,0.070230,0.067047,0.001954,0.001228,15.5783,249.253,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,10,0,1,0.070181,0.067071,0.001943,0.001167,15.5728,249.165,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,10,0,2,0.070182,0.067059,0.001952,0.001171,15.5757,249.211,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 1024 -G 50 -g graph
+# jacobi variante=cuda_naive real=double N=1024 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.004 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,50,0,0,0.070390,0.067159,0.001959,0.001272,15.5524,248.838,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,50,0,1,0.070360,0.067142,0.001952,0.001266,15.5565,248.903,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,50,0,2,0.070344,0.067144,0.001954,0.001246,15.5560,248.895,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 1024 -G 200 -g graph
+# jacobi variante=cuda_naive real=double N=1024 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.004 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,200,0,0,0.070757,0.067512,0.001961,0.001284,15.4711,247.537,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,200,0,1,0.070661,0.067508,0.001945,0.001208,15.4720,247.551,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,1024,1000,0,1,0,0,0,32,8,0,200,0,2,0.070678,0.067497,0.001956,0.001224,15.4745,247.593,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_tb -n 1024 -G 50 -g graph
+# jacobi variante=cuda_tb real=double N=1024 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.004 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_tb,double,1024,1000,0,1,2,0,0,32,32,0,50,0,0,0.075304,0.072182,0.001947,0.001175,14.4702,231.523,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,1024,1000,0,1,2,0,0,32,32,0,50,0,1,0.075244,0.072179,0.001935,0.001130,14.4708,231.533,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,1024,1000,0,1,2,0,0,32,32,0,50,0,2,0.075279,0.072190,0.001951,0.001138,14.4686,231.497,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 2048 -G 0 -g graph
+# jacobi variante=cuda_naive real=double N=2048 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.012 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,0,0,0,0.277677,0.265600,0.007718,0.004359,15.7610,252.176,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,0,0,1,0.284706,0.265557,0.007880,0.011269,15.7635,252.216,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,0,0,2,0.280290,0.265580,0.008533,0.006178,15.7622,252.195,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 2048 -G 2 -g graph
+# jacobi variante=cuda_naive real=double N=2048 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.012 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,2,0,0,0.277060,0.264996,0.007750,0.004314,15.7969,252.751,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,2,0,1,0.283981,0.265024,0.007757,0.011199,15.7952,252.723,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,2,0,2,0.279791,0.265044,0.008614,0.006133,15.7940,252.705,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 2048 -G 10 -g graph
+# jacobi variante=cuda_naive real=double N=2048 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.012 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,10,0,0,0.276914,0.264878,0.007703,0.004333,15.8039,252.863,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,10,0,1,0.283824,0.264863,0.007772,0.011189,15.8049,252.878,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,10,0,2,0.279459,0.264886,0.008534,0.006039,15.8034,252.855,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 2048 -G 50 -g graph
+# jacobi variante=cuda_naive real=double N=2048 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.012 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,50,0,0,0.276955,0.264985,0.007678,0.004293,15.7976,252.761,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,50,0,1,0.283973,0.264991,0.007723,0.011260,15.7972,252.756,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,50,0,2,0.279689,0.264945,0.008601,0.006143,15.8000,252.799,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_naive -n 2048 -G 200 -g graph
+# jacobi variante=cuda_naive real=double N=2048 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.012 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,200,0,0,0.277543,0.265394,0.007871,0.004278,15.7732,252.371,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,200,0,1,0.284334,0.265336,0.007847,0.011151,15.7767,252.427,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_naive,double,2048,1000,0,1,0,0,0,32,8,0,200,0,2,0.280036,0.265367,0.008594,0.006075,15.7748,252.398,0.000e+00,0.000e+00,0,OK,graph
++  jacobi -v cuda_tb -n 2048 -G 50 -g graph
+# jacobi variante=cuda_tb real=double N=2048 iters=1000 reps=3 warmup=1 host=dl-09 threads=64 OMP_PROC_BIND=- OMP_PLACES=cores first_touch=1 tol=4.44e-13
+# gpu="Quadro P5000" cc=6.1 sms=20 mem=15.9GiB l2=2048KiB smem/bloco=48KiB banda_teorica=289GB/s driver=12080 runtime=12080
+# referencia: lida do cache em 0.012 s
+# verificacao: OK max_abs=0.000e+00 max_rel=0.000e+00 elementos_fora=0 tol=4.44e-13
+RESULT,cuda_tb,double,2048,1000,0,1,2,0,0,32,32,0,50,0,0,0.297609,0.285540,0.007717,0.004353,14.6603,234.565,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,2048,1000,0,1,2,0,0,32,32,0,50,0,1,0.304181,0.285478,0.007742,0.010961,14.6635,234.617,0.000e+00,0.000e+00,0,OK,graph
+RESULT,cuda_tb,double,2048,1000,0,1,2,0,0,32,32,0,50,0,2,0.300092,0.285502,0.008473,0.006116,14.6623,234.596,0.000e+00,0.000e+00,0,OK,graph
+FIM Mon Dec 14 01:23:12 -03 2026

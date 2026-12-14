@@ -1,0 +1,52 @@
+Sun Dec 13 22:08:26 -03 2026
+-- nó
+dl-09
+PRETTY_NAME="Rocky Linux 9.6 (Blue Onyx)"
+5.14.0-570.37.1.el9_6.x86_64
+-- slurm
+job=202638 partição=p5000 cpus=64 gpus=0,1,2,3,4,5 CUDA_HOME=/usr/local/cuda-12.8
+-- cpu
+CPU(s):                                  64
+Model name:                              Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      16
+Socket(s):                               2
+CPU(s) scaling MHz:                      91%
+L2 cache:                                32 MiB (32 instances)
+L3 cache:                                44 MiB (2 instances)
+NUMA node(s):                            2
+NUMA node0 CPU(s):                       0-15,32-47
+NUMA node1 CPU(s):                       16-31,48-63
+-- memória
+               total        used        free      shared  buff/cache   available
+Mem:             503          36         468          14          14         466
+-- compiladores
+gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5)
+cmake version 3.27.6
+/usr/local/cuda-12.8/bin/nvcc
+Cuda compilation tools, release 12.8, V12.8.93
+Build cuda_12.8.r12.8/compiler.35583870_0
+/usr/bin/nvidia-smi
+name, memory.total [MiB], driver_version, clocks.max.sm [MHz], clocks.max.memory [MHz]
+Quadro P5000, 16384 MiB, 570.181, 1733 MHz, 4513 MHz
+Quadro P5000, 16384 MiB, 570.181, 1733 MHz, 4513 MHz
+Quadro P5000, 16384 MiB, 570.181, 1733 MHz, 4513 MHz
+Quadro P5000, 16384 MiB, 570.181, 1733 MHz, 4513 MHz
+Quadro P5000, 16384 MiB, 570.181, 1733 MHz, 4513 MHz
+Quadro P5000, 16384 MiB, 570.181, 1733 MHz, 4513 MHz
+-- env
+REPS=3 ITERS=1000 OMP_PLACES=cores
+-- CUDA: 12.8.93, arquiteturas 61
+-- Jacobi: Release, real=double
+cuda_naive   CUDA: 1 thread por ponto, memória global
+cuda_shared  CUDA: tile em memória compartilhada
+cuda_coarse  CUDA: C pontos por thread (registradores)
+cuda_tb      CUDA: bloqueio temporal em memória compartilhada
+copy_cuda    CUDA: cópia (banda de memória)
+-- CUDA: 12.8.93, arquiteturas 61
+-- Jacobi: Release, real=float
+cuda_naive   CUDA: 1 thread por ponto, memória global
+cuda_shared  CUDA: tile em memória compartilhada
+cuda_coarse  CUDA: C pontos por thread (registradores)
+cuda_tb      CUDA: bloqueio temporal em memória compartilhada
+copy_cuda    CUDA: cópia (banda de memória)
