@@ -1,0 +1,8 @@
+build*/
+ref/
+results/*/*/last.out
+analysis/out/
+*.o
+__pycache__/
+.DS_Store
+j_build-*.out
