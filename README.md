@@ -69,22 +69,25 @@ scripts/test_local.sh     # Debug e Release; N pequenos/ímpares, iters 0/1/ímp
 
 ## Experimentos no cluster (Slurm)
 
+A configuração do cluster fica em `slurm/cluster.env` (partições, GPU, `CUDA_HOME`); hoje:
+nó dl-09 (partição `p5000`), 2× Xeon Gold 6130 + Quadro P5000, CUDA 12.8.
+
 ```bash
-git clone https://github.com/mo652-26s2/wladimir_Jacobi_openmp_cuda.git && cd wladimir_Jacobi_openmp_cuda
-# opcional: export CMAKE_MODULE=... CUDA_MODULE=...  (módulos do cluster)
-sbatch --partition=<cpu> slurm/build.sbatch                       # testes de corretude (CPU)
-sbatch --partition=<gpu> --gres=gpu:1 slurm/build.sbatch           # idem, com CUDA
-CPU_PART=<cpu> slurm/submit.sh r1 cpu                              # todas as campanhas CPU
-GPU_PART=<gpu> slurm/submit.sh r1 gpu                              # todas as campanhas GPU
+git clone git@github.com:mo652-26s2/wladimir_Jacobi_openmp_cuda.git && cd wladimir_Jacobi_openmp_cuda
+sbatch -p p5000 --gres=gpu:1 slurm/build.sbatch     # testes de corretude CPU + CUDA (j_build-*.out)
+slurm/submit.sh r1 cpu                              # campanhas CPU (nó exclusivo, em sequência)
+slurm/submit.sh r1 gpu                              # campanhas GPU
+squeue -u $USER
 python3 analysis/analyze.py results/r1 -o analysis/out
 ```
-Outras variáveis do `slurm/submit.sh`: `CPU_CPUS`, `GPU_GRES` (padrão `gpu:1`), `GPU_CPUS`,
-`SBATCH_EXTRA` (conta/QoS), `REPS`, `ITERS`.
+Variáveis do `slurm/submit.sh`: `CPU_PART`, `GPU_PART`, `GPU_GRES`, `GPU_EXCLUSIVE`,
+`SBATCH_EXTRA` (conta, `--nodelist`), `REPS`, `ITERS`. As campanhas usam `NT` = núcleos
+físicos como "nó inteiro" e incluem as threads de hardware (hyperthreading) na varredura de threads.
 
 | campanha      | o que varia |
 |---------------|-------------|
 | `cpu_size`    | N = 512…16384; seq (até 8192), omp_naive, omp, omp_tb, copy_omp; nó inteiro |
-| `cpu_threads` | N = 2048, 8192; threads 1…128; OMP_PROC_BIND close e spread |
+| `cpu_threads` | N = 2048, 8192; threads 1 … núcleos físicos … threads de hardware; OMP_PROC_BIND close e spread |
 | `cpu_numa`    | first touch serial × paralelo; OMP_PROC_BIND false/close/spread |
 | `cpu_tb`      | omp_tb: T = 1…16 × tiles |
 | `cpu_float`   | float × double |
@@ -107,6 +110,6 @@ src/jacobi_cpu.c    seq, omp_naive, omp, omp_tb, copy_omp
 src/jacobi_cuda.cu  kernels CUDA, graphs, transferências
 src/verify.c        referência (com cache) e comparação elemento a elemento
 scripts/            setup.sh, build.sh, test_local.sh, campaigns.sh
-slurm/              build.sbatch, run.sbatch, submit.sh
+slurm/              cluster.env, build.sbatch, run.sbatch, submit.sh
 analysis/analyze.py tabelas (CSV/LaTeX) e figuras
 ```

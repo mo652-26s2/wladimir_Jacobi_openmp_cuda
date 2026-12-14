@@ -1,9 +1,12 @@
 # Campanhas de experimentos (fonte: ". scripts/campaigns.sh"; chamadas por slurm/run.sbatch).
 # Requer: BIN (binário double), OUT (diretório de saída), REF (cache da referência).
-# Opcional: BINF (binário float), REPS (3), ITERS (1000), NT (threads do nó), SIZES.
+# Opcional: BINF (binário float), REPS (3), ITERS (1000), NT/NTHW, SIZES, NBIG.
 REPS=${REPS:-3}
 ITERS=${ITERS:-1000}
-NT=${NT:-$(nproc)}
+# NT: núcleos físicos (threads "cheias"); NTHW: threads de hardware (com hyperthreading)
+NTHW=${NTHW:-$(nproc)}
+NT=${NT:-$(lscpu -p=CORE,SOCKET 2>/dev/null | grep -v '^#' | sort -u | wc -l)}
+[ "$NT" -gt 0 ] 2>/dev/null || NT=$NTHW
 SIZES=${SIZES:-"512 1024 2048 4096 8192 16384"}
 NBIG=${NBIG:-8192}        # tamanho usado nas varreduras de parâmetros
 
@@ -34,9 +37,10 @@ camp_cpu_size() {
 # Escalabilidade com o número de threads (forte), binding close e spread.
 camp_cpu_threads() {
     for n in 2048 $NBIG; do
-        for t in 1 2 4 8 16 32 64 $NT; do
-            [ $t -gt $NT ] && continue
+        for t in $(printf "%s\n" 1 2 4 8 16 32 64 $NT $NTHW | sort -nu); do
+            [ $t -gt $NTHW ] && continue
             for b in close spread; do
+                [ $t = 1 ] && [ $b = spread ] && continue      # idêntico a close
                 for v in omp_naive omp omp_tb copy_omp; do
                     J "OMP_NUM_THREADS=$t OMP_PROC_BIND=$b" -v $v -n $n -g threads_$b
                 done

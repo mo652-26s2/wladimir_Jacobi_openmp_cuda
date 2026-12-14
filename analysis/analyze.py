@@ -178,8 +178,8 @@ def fig_threads(s, out, tables):
                 r = q[(q.n == n) & (q.variant == v) & (q.tag == b)].sort_values("threads")
                 if r.empty:
                     continue
-                t1 = r[r.threads == 1].t_comp
-                t1 = t1.iloc[0] if len(t1) else np.nan
+                t1 = q[(q.n == n) & (q.variant == v) & (q.threads == 1)].t_comp
+                t1 = t1.min() if len(t1) else np.nan      # 1 thread: só com close
                 sp = ts / r.t_comp if v != "copy_omp" else t1 / r.t_comp
                 eff = (t1 / r.t_comp) / r.threads
                 lab = f"{v} ({b.split('_')[1]})"

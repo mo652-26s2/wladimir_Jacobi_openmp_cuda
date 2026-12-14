@@ -17,10 +17,9 @@ B=$TRAB/build-$SLURM_JOB_ID
     > $OUT/build.log 2>&1 || { echo "falha na compilação"; exit 1; }
 BIN=$B/jacobi
 BINF=$B-float/jacobi
-export NT=${SLURM_CPUS_PER_TASK:-$(nproc)}
 
 { date; echo "-- nó"; hostname; grep PRETTY_NAME /etc/os-release; uname -r
-  echo "-- slurm"; echo "job=$SLURM_JOB_ID partição=$SLURM_JOB_PARTITION cpus=$NT gpus=${CUDA_VISIBLE_DEVICES:-}"
+  echo "-- slurm"; echo "job=$SLURM_JOB_ID partição=$SLURM_JOB_PARTITION cpus=$(nproc) gpus=${CUDA_VISIBLE_DEVICES:-} CUDA_HOME=${CUDA_HOME:-}"
   echo "-- cpu"; lscpu | grep -E "Model name|^CPU\(s\)|Thread|Core|Socket|NUMA|L2|L3"
   echo "-- memória"; free -g | head -2
   echo "-- compiladores"; gcc --version | head -1; cmake --version | head -1
