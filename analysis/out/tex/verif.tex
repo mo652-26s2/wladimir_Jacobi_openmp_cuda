@@ -1,0 +1,19 @@
+\begin{tabular}{llrrrrl}
+\toprule
+versão & real & configurações & $N_{\max}$ & erro abs. máx. & erro rel. máx. & resultado \\
+\midrule
+\code{cuda\_coarse} & double & 32 & 16384 & 0 & 0 & OK \\
+\code{cuda\_naive} & double & 59 & 16384 & 0 & 0 & OK \\
+\code{cuda\_shared} & double & 20 & 16384 & 0 & 0 & OK \\
+\code{cuda\_tb} & double & 31 & 16384 & 0 & 0 & OK \\
+\code{omp} & double & 40 & 16384 & 0 & 0 & OK \\
+\code{omp\_naive} & double & 38 & 16384 & 0 & 0 & OK \\
+\code{omp\_tb} & double & 90 & 16384 & 0 & 0 & OK \\
+\code{seq} & double & 5 & 8192 & 0 & 0 & OK \\
+\code{cuda\_coarse} & float & 2 & 8192 & 0 & 0 & OK \\
+\code{cuda\_naive} & float & 2 & 8192 & 0 & 0 & OK \\
+\code{cuda\_tb} & float & 2 & 8192 & 0 & 0 & OK \\
+\code{omp} & float & 2 & 8192 & 0 & 0 & OK \\
+\code{omp\_tb} & float & 2 & 8192 & 0 & 0 & OK \\
+\bottomrule
+\end{tabular}

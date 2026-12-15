@@ -1,0 +1,305 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{../analysis/out/figs/}}
+\newcommand{\tabdir}{../analysis/out/tex}
+\newcommand{\code}[1]{\texttt{#1}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{2em}
+
+\title{Método de Jacobi 2D com OpenMP e CUDA:\texorpdfstring{\\}{ } implementação, otimização e análise de desempenho}
+\author{Wladimir Arturo Garcés Carrillo -- ra204059\\ MO652 -- Computação de Alto Desempenho}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\noindent Código-fonte: \url{https://github.com/mo652-26s2/wladimir_Jacobi_openmp_cuda}
+
+\section{Problema e métricas}
+
+Uma matriz $N\times N$ (bordas incluídas) é atualizada por um número fixo de iterações~$k$; em cada uma, todo ponto interno recebe a média dos quatro vizinhos,
+\[
+u^{(t+1)}_{i,j} = \tfrac14\big[(u^{(t)}_{i-1,j}+u^{(t)}_{i+1,j}) + (u^{(t)}_{i,j-1}+u^{(t)}_{i,j+1})\big],\qquad 1\le i,j\le N-2,
+\]
+e as bordas ficam constantes. Usamos dois buffers que trocam de papel a cada iteração. Os valores iniciais são determinísticos em $[0,1)$, gerados por uma função de \emph{hash} (\emph{splitmix64}) da semente e de $(i,j)$; assim, todas as versões partem exatamente dos mesmos dados, independentemente da ordem de inicialização. Salvo indicação, usamos \code{double} e $k=1000$.
+
+\paragraph{Métricas.} $t_{\text{comp}}$ é o tempo do laço de iterações; nas versões CUDA ele é medido com eventos e $t_{\text{total}}$ soma as cópias host$\leftrightarrow$device. A taxa é dada em GLUP/s (bilhões de pontos atualizados por segundo), $(N-2)^2k/t_{\text{comp}}/10^9$. A \emph{banda efetiva} é $2\cdot\text{sizeof(real)}\cdot$GLUP/s, ou seja, o tráfego mínimo de um algoritmo que lê e escreve cada ponto uma vez por iteração. Ela permite comparar cada versão com o teto de banda da máquina. Esse teto é medido por duas versões auxiliares, \code{copy\_omp} e \code{copy\_cuda}, que copiam $u\to v$ com o mesmo padrão de acesso e o mesmo número de iterações. Nas versões com bloqueio temporal, a banda efetiva pode superar a física, e esse é justamente o ganho dessas versões.
+
+\section{Implementações}
+
+Um único executável, \code{jacobi}, contém todas as versões, escolhidas pela opção \code{-v}; os parâmetros de cada otimização (blocos, tiles, fatores) são opções de linha de comando. O código está dividido em \code{main.c} (fluxo, medição, saída CSV), \code{config.c}, \code{grid.c} (alocação alinhada a 4~KiB e inicialização), \code{jacobi\_cpu.c}, \code{jacobi\_cuda.cu} e \code{verify.c}. O CMake tem um modo \code{Release} (\code{-O3 -march=native}, sem \code{-ffast-math}), usado nas medições, e um modo \code{Debug} (\code{-O0 -g}; \code{-G} no CUDA), usado pelo script de testes. A precisão (\code{double}/\code{float}) é escolhida na compilação.
+
+\subsection{Sequencial}
+\code{seq}: dois laços aninhados por linha, ponteiros \code{restrict} e troca de ponteiros entre iterações (sem cópia de volta). É a referência de corretude e de tempo.
+
+\subsection{OpenMP}
+\begin{itemize}
+\item \code{omp\_naive} (versão inicial): \code{\#pragma omp parallel for} no laço de linhas, \emph{dentro} do laço de iterações, ou seja, uma região paralela (fork/join) por iteração, com inicialização serial dos dados.
+\item \code{omp} (otimizada): uma única região paralela em torno de todas as iterações. As linhas são divididas com \code{omp for schedule(static)}, cuja barreira implícita separa as iterações, e cada thread troca a sua própria cópia dos ponteiros, sem \code{single}. O laço interno usa \code{omp simd} sobre ponteiros \code{restrict}. A inicialização é paralela, com o mesmo \emph{schedule} (\emph{first touch}), para que cada página fique no nó NUMA da thread que a usa.
+\item \code{omp\_tb} (bloqueio temporal com \emph{overlapped tiling}~\cite{krishnamoorthy}): o domínio é dividido em tiles $t_i\times t_j$. Para avançar $T$ iterações de uma vez, cada tile é copiado com um halo de $T$ células para dois buffers privados da thread, que cabem na cache L2. Neles o tile recebe $T$ varreduras com região válida decrescente (o halo é recalculado de forma redundante pelos vizinhos), e só o interior é escrito de volta. O tráfego com a memória cai para $\approx 1/T$ do da versão \code{omp}, ao custo de trabalho redundante $\approx(t_i+2T)(t_j+2T)/(t_it_j)$ e das cópias.
+\end{itemize}
+
+\subsection{CUDA}
+Os dois buffers ficam na GPU durante todas as iterações; só há uma cópia de ida e uma de volta. Cada iteração é um lançamento de kernel com troca de ponteiros.
+\begin{itemize}
+\item \code{cuda\_naive}: uma thread por ponto, grade 2D de blocos $B_x\times B_y$ e leituras diretamente da memória global. O reuso dos vizinhos fica a cargo das caches L1/L2.
+\item \code{cuda\_shared}: cada bloco carrega cooperativamente um tile $(B_x+2)\times(B_y+2)$ em memória compartilhada, sincroniza e calcula a partir dela.
+\item \code{cuda\_coarse}: cada thread calcula $C$ pontos consecutivos de uma coluna e mantém os valores de cima e do centro em registradores (janela deslizante): são 3 leituras globais por ponto em vez de 5, com menos threads e mais trabalho por thread.
+\item \code{cuda\_tb}: bloqueio temporal em memória compartilhada, com a mesma ideia do \code{omp\_tb}. Um bloco de $B_x\times B_y$ threads cobre uma saída de $(B_x-2T)\times(B_y-2T)$ mais um halo de $T$ e executa $T$ iterações por kernel, com \code{\_\_syncthreads} entre os passos.
+\item Opções válidas para todas as versões CUDA: \code{-G}, que captura $L$ lançamentos em um \emph{CUDA graph} para reduzir o custo de lançamento, e \code{-P}, que usa memória do host \emph{page-locked} (\code{cudaHostRegister}) nas transferências.
+\end{itemize}
+
+\section{Validação numérica}
+
+\paragraph{Critério.} Toda execução compara \emph{todos os elementos} do resultado com a versão sequencial, com os mesmos dados e o mesmo $k$, e registra o maior erro absoluto $\max|x-r|$ e o maior erro relativo $\max|x-r|/|r|$. A referência é calculada uma vez por $(N,k,\text{precisão})$ e guardada em cache. Os valores ficam em $[0,1)$, e a iteração de Jacobi é uma média com pesos positivos de soma~1, logo não amplia erros na norma do máximo. Cada passo introduz no máximo $\approx 4u$ de arredondamento (três somas e um produto; $u=\varepsilon/2$). Portanto, duas implementações corretas diferem no máximo $\tau = 4ku$ após $k$ iterações: $4{,}4\times10^{-13}$ em \code{double} e $2{,}4\times10^{-4}$ em \code{float}, para $k=1000$. Essa é a tolerância absoluta padrão (\code{-t}). O programa imprime \code{verificacao: OK} ou \code{FALHOU} e termina com código~2 em caso de falha.
+
+\paragraph{Resultados.} A Tabela~\ref{tab:verif} resume as 1113 execuções medidas: \emph{o erro máximo foi exatamente zero em todas as versões, tamanhos e configurações}, em CPU e em GPU, nas duas precisões. O resultado é esperado. A expressão é escrita na mesma ordem em todas as versões ($(\text{cima}+\text{baixo})+(\text{esq}+\text{dir})$, depois $\times0{,}25$) e não contém o padrão $a\cdot b+c$, então a contração em FMA, que o \code{nvcc} faz por padrão, não altera nada. Sem \code{-ffast-math}, CPU e GPU executam exatamente as mesmas operações IEEE~754, com o mesmo arredondamento. O mesmo vale para as versões com bloqueio temporal: o trabalho redundante recalcula os mesmos valores. O script \code{scripts/test\_local.sh} (\code{Debug} e \code{Release}, executado no nó com GPU) exige essa igualdade bit a bit (\code{-t 0}) em $N$ pequenos e ímpares, $k\in\{0,1,7,10\}$, várias contagens de threads, tiles, blocos CUDA não múltiplos de 32 e todos os valores de $T$, com e sem CUDA graphs.
+
+\begin{table}[H]
+\centering\small
+\input{\tabdir/verif.tex}
+\caption{Validação: erros máximos sobre todas as execuções de cada versão (configurações distintas e maior $N$). A versão \code{float} é comparada com a referência sequencial em \code{float}.}
+\label{tab:verif}
+\end{table}
+
+\section{Ambiente experimental}
+
+\begin{table}[H]
+\centering\footnotesize
+\begin{tabular}{ll}
+\toprule
+Nó & \code{dl-09} (cluster do laboratório Recod, IC/UNICAMP), partição Slurm \code{p5000} \\
+CPU & 2$\times$ Intel Xeon Gold 6130 (Skylake-SP), 2{,}1~GHz, 16 núcleos/soquete, 2 threads/núcleo \\
+ & 32 núcleos físicos (64 threads), AVX-512; L2 1~MiB/núcleo; L3 22~MiB/soquete; 2 nós NUMA \\
+Memória & 503~GiB DDR4; 6 canais/soquete (até 2666~MT/s: $\le 256$~GB/s teóricos no nó) \\
+GPU & NVIDIA Quadro P5000 (Pascal, CC~6.1): 20 SMs, 2560 núcleos, 16~GiB GDDR5X \\
+ & 256 bits, 289~GB/s teóricos; L2 2~MiB; FP64 a 1/32 da taxa FP32; PCIe~3.0 \\
+SO & Rocky Linux 9.6, kernel 5.14.0-570 \\
+Compiladores & GCC 11.5.0; CUDA 12.8 (\code{nvcc} V12.8.93, \code{sm\_61}); driver 570.181; CMake 3.27.6 \\
+Escalonador & Slurm; todos os jobs com \code{--exclusive} (nó inteiro, um job por vez) \\
+\bottomrule
+\end{tabular}
+\caption{Hardware e software. Os dados vêm do \code{lscpu}, \code{nvidia-smi} e \code{cudaGetDeviceProperties}, registrados em \code{results/r1/*/env\_info.txt}.}
+\label{tab:env}
+\end{table}
+
+\paragraph{Metodologia.} O código é compilado no próprio nó, em cada job. Cada configuração roda 1 vez como aquecimento e 3 vezes medidas, dentro do mesmo processo, com reinicialização dos dados antes de cada execução; reportamos a mediana. O desvio padrão relativo ficou abaixo de 1\% na grande maioria das 371 configurações: só 5 passaram de 5\%, todas com $N=2048$ e poucas threads, e o maior foi 25\%. As threads OpenMP usam \code{OMP\_PLACES=cores}; o binding padrão é \code{spread} e o nó inteiro corresponde a 32 threads, uma por núcleo físico. As campanhas, os scripts Slurm e a análise estão no repositório (Seção~\ref{sec:repro}). Os experimentos foram organizados em 9 campanhas: tamanho, threads, NUMA/binding, parâmetros do bloqueio temporal e precisão, na CPU; tamanho, configuração de blocos, CUDA graphs e precisão, na GPU.
+
+\section{Resultados}
+
+\subsection{Visão geral}
+
+A Figura~\ref{fig:best} e a Tabela~\ref{tab:best} comparam a melhor configuração de cada versão em $N=8192$ (1~GiB por matriz, bem acima das caches). Três patamares aparecem:
+\begin{itemize}
+\item as versões OpenMP sem reuso temporal (\code{omp\_naive}, \code{omp}) atingem o teto de cópia da CPU, 6{,}0 GLUP/s ou 96~GB/s efetivos, com speedup de 9{,}6 sobre o sequencial;
+\item todas as versões CUDA atingem o teto de cópia da GPU, cerca de 16 GLUP/s ou 254~GB/s, 88\% dos 289~GB/s teóricos, com speedup de 23–26;
+\item o bloqueio temporal na CPU (\code{omp\_tb}, $T=16$) quebra o teto de banda: 30 GLUP/s, 480~GB/s efetivos, $5\times$ a versão \code{omp}, $48\times$ o sequencial e $1{,}85\times$ a melhor versão em GPU.
+\end{itemize}
+O Jacobi tem intensidade aritmética muito baixa: 4 operações para 16 bytes em \code{double}, ou seja, 0{,}25~flop/byte, muito abaixo do ponto de equilíbrio das duas máquinas no modelo \emph{roofline}~\cite{roofline}, como é típico de \emph{stencils}~\cite{datta}. O desempenho é, portanto, ditado pela banda de memória. A única forma de passar do teto é reduzir o tráfego com reuso temporal, como mostra o \code{omp\_tb}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{best_n8192.pdf}
+\caption{Melhor configuração de cada versão em $N=8192$ (\code{double}). Traço preto: configuração padrão, quando diferente da melhor. Linhas tracejadas: tetos de banda medidos (\code{copy\_omp}, \code{copy\_cuda}) convertidos em GLUP/s.}
+\label{fig:best}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize
+\input{\tabdir/best.tex}
+\caption{Melhor configuração por versão em $N=8192$, entre todas as campanhas. ``Padrão'': parâmetros padrão do programa ($T=4$, tile $64\times512$, bloco $32\times8$, $C=8$, $T_{\text{GPU}}=2$ com bloco $32\times32$). Speedup sobre \code{seq} ($t=106{,}9$~s).}
+\label{tab:best}
+\end{table}
+
+\subsection{Escalabilidade com o tamanho da matriz}
+
+A Figura~\ref{fig:size} e as Tabelas~\ref{tab:sizeglups} e~\ref{tab:sizesp} mostram as versões para $N$ de 512 a 16384. Na CPU há dois regimes bem distintos:
+\begin{itemize}
+\item \textbf{Dados na cache} ($N\le1024$: até 16~MiB nos dois buffers, contra 32~MiB de L2 e 44~MiB de L3 no total). A versão \code{omp} chega a 42~GLUP/s, e a cópia passa de 1{,}5~TB/s, que é a banda agregada das L2. O sequencial roda a 1{,}63~GLUP/s, limitado pelo núcleo e não pela memória.
+\item \textbf{Dados na DRAM} ($N\ge4096$). Todas as versões sem reuso temporal caem para o teto de cópia, cerca de 6~GLUP/s. O sequencial cai para 0{,}63–0{,}70~GLUP/s: um único núcleo não consegue mais de 10–11~GB/s da memória. $N=2048$ é o ponto de transição (64~MiB). Com 32 threads os dados ainda cabem quase inteiros na soma das caches, enquanto o sequencial já vai à DRAM, e por isso o speedup é superlinear ($33{,}6$ com 32 núcleos).
+\end{itemize}
+Na GPU a curva é plana a partir de $N=1024$: 2~MiB de L2 não guardam nenhuma das matrizes, e o kernel trabalha sempre no teto de banda. Para $N\le1024$ há pouco trabalho por lançamento (seção~\ref{sec:graph}), e a CPU é de 2 a $3\times$ mais rápida. Em $N=16384$ as versões \code{cuda\_naive} e \code{cuda\_shared} perdem cerca de 11\%, enquanto a cópia, o \code{cuda\_coarse} e o \code{cuda\_tb} não. Uma hipótese, não verificada, é a pressão na TLB: com linhas de 128~KiB, os vizinhos verticais caem em páginas distintas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{size_glups.pdf}
+\caption{GLUP/s em função de $N$ (configurações padrão). Esquerda: CPU (32 threads, exceto \code{seq}); direita: GPU. Tracejado: cópia com o mesmo tráfego (teto de banda).}
+\label{fig:size}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\input{\tabdir/size_glups.tex}
+\caption{GLUP/s por versão e tamanho (mediana; configurações padrão). À esquerda da barra, CPU; à direita, GPU.}
+\label{tab:sizeglups}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{2.8pt}
+\input{\tabdir/size_speedup.tex}
+\caption{Speedup sobre \code{seq} usando $t_{\text{comp}}$ (configurações padrão). $^\dagger$\code{cuda\_naive} com as transferências host$\leftrightarrow$device incluídas ($t_{\text{total}}$). O sequencial não foi medido em $N=16384$.}
+\label{tab:sizesp}
+\end{table}
+
+\subsection{OpenMP: escalabilidade com o número de threads}
+
+A Figura~\ref{fig:threads} mostra o speedup sobre o sequencial e a eficiência, medida em relação à própria versão com 1 thread, para 1 a 64 threads, com binding \code{close} e \code{spread}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{threads_scaling.pdf}
+\caption{Escalabilidade forte com o número de threads. Linhas cheias: \code{OMP\_PROC\_BIND=close}; pontilhadas: \code{spread}. 64 threads usam o \emph{hyperthreading}.}
+\label{fig:threads}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Saturação de banda} ($N=8192$). As versões \code{omp} e \code{omp\_naive} acompanham a cópia em todos os pontos: a curva de speedup é a curva de banda de memória. Com \code{close}, até 16 threads ficam no soquete~0, que satura com cerca de 4,8$\times$ (eficiência de 0,28 com 16 threads). Com \code{spread}, as threads usam os controladores de memória dos dois soquetes e chegam a 9,3$\times$ já com 16 threads. Com 32 threads os dois bindings coincidem (9,6$\times$): a partir daí, mais núcleos não trazem mais banda.
+\item \textbf{Bloqueio temporal.} O \code{omp\_tb} escala até 28,4$\times$ com 32 threads, porque a maior parte do tráfego fica na L2 privada de cada núcleo. Com 1 thread ele já é 1,7$\times$ mais rápido que o sequencial: o reuso de cache compensa o trabalho redundante.
+\item \textbf{Hyperthreading.} 64 threads não ajudam as versões limitadas por banda (9,4$\times$). Para o \code{omp\_tb} são prejudiciais (28,4 $\to$ 23,4$\times$): as duas threads de um núcleo disputam a mesma L2, e os buffers dos tiles deixam de caber nela.
+\item \textbf{$N=2048$}. Com 32 threads o speedup é ligeiramente superlinear (33$\times$), pelo efeito de cache descrito acima.
+\end{itemize}
+
+\paragraph{Versão inicial $\times$ otimizada.} Para $N\ge4096$, \code{omp\_naive} e \code{omp} têm o mesmo desempenho. As duas estão no teto de banda, e o compilador também vetoriza o laço da versão inicial. A diferença aparece quando há pouco trabalho por iteração. Em $N=512$, \code{omp} leva 8{,}0~ms e \code{omp\_naive} 14{,}5~ms; o custo de abrir e fechar uma região paralela a cada iteração é de cerca de 6~$\mu$s por iteração (com 32 threads), comparável ao trabalho útil.
+
+\paragraph{NUMA e binding.} A Tabela~\ref{tab:numa} varia o binding e o \emph{first touch} com $N=8192$ e 32 threads. Sem binding (\code{false}), o desempenho cai 8\% na \code{omp} e 5–10\% no \code{omp\_tb}, e a variabilidade aumenta (RSD de 2–5\%, contra $<0{,}3\%$ com binding): o sistema migra as threads entre núcleos e entre soquetes. Já o \emph{first touch} não teve efeito mensurável. A explicação mais provável é o balanceamento automático de NUMA do kernel Linux (\code{kernel.numa\_balancing}, ativo por padrão no Rocky Linux~9), que migra as páginas para o nó da thread que as acessa ao longo das 1000 iterações e anula a vantagem da inicialização paralela. Para isolar o efeito seria preciso desligar essa migração, o que exige acesso de administrador.
+
+\begin{table}[H]
+\centering\small
+\input{\tabdir/numa.tex}
+\caption{GLUP/s com $N=8192$ e 32 threads, variando \code{OMP\_PROC\_BIND} e o \emph{first touch} (inicialização serial ou paralela).}
+\label{tab:numa}
+\end{table}
+
+\subsection{OpenMP: bloqueio temporal}
+
+A Figura~\ref{fig:tb} varre $T$ e o formato do tile. O ganho cresce com $T$ enquanto os dois buffers privados, de $(t_i+2T)(t_j+2T)\cdot 8$~bytes cada, cabem na L2 de 1~MiB e o trabalho redundante continua pequeno:
+\begin{itemize}
+\item O tile $64\times512$ é o melhor em todos os $T\ge2$: chega a $4{,}98\times$ a versão \code{omp} com $T=16$, e os dois buffers ocupam 835~KiB.
+\item O tile $128\times1024$ estabiliza em cerca de $2\times$: com $T\ge8$ cada buffer passa de 1~MiB e não cabe na L2.
+\item O tile $16\times2048$ é o melhor com $T=1$, porque tem pouco halo vertical em relação a uma linha longa. Mas perde desempenho com $T=16$: o halo de 16 linhas em cada lado triplica o trabalho.
+\item Com $T=1$ não há reuso temporal, e as cópias deixam quase todos os tiles mais lentos que a versão \code{omp} (0,5–0,8$\times$). A exceção é o $16\times2048$ ($1{,}16\times$).
+\end{itemize}
+O $T=4$ usado como padrão nas outras campanhas é conservador: na Tabela~\ref{tab:sizeglups} o \code{omp\_tb} aparece com 17–18~GLUP/s, e não com os 30 que ele atinge com o melhor parâmetro. Em $N\le1024$ o padrão gera poucos tiles por thread (em $N=512$, 8 tiles para 32 threads), e o \code{omp\_tb} perde para a versão \code{omp}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{omp_tb_heatmap.pdf}
+\caption{\code{omp\_tb}: GLUP/s relativo à versão \code{omp} (mesmo $N$, 32 threads), em função de $T$ e do tile $t_i\times t_j$.}
+\label{fig:tb}
+\end{figure}
+
+\subsection{CUDA: configurações e otimizações}
+
+\paragraph{Dimensões do bloco.} A Figura~\ref{fig:block} varia o bloco com $N=8192$. A versão \code{cuda\_naive} fica entre 14{,}4 e 16{,}2~GLUP/s em todas as configurações e alcança a cópia (linha tracejada) com a maioria dos blocos de 32 threads ou mais na direção $x$, cujos acessos são coalescidos. Blocos com $B_x<32$ ($8\times8$, $16\times16$) perdem 6–8\%, porque um \emph{warp} passa a ler dois ou mais segmentos de linha.
+
+\paragraph{Memória compartilhada.} A versão \code{cuda\_shared} é mais lenta que a \code{cuda\_naive} em \emph{todas} as configurações (no máximo 14{,}8~GLUP/s, com $32\times4$). Na Pascal, as leituras globais já passam por L1/textura e L2, que capturam o reuso dos vizinhos. A memória compartilhada só acrescenta a carga do halo, uma barreira e instruções de endereçamento. Com blocos achatados a perda é grande ($32\times1$: 5{,}9~GLUP/s), porque o tile carrega 3 linhas para calcular uma. Esse resultado mostra que, num kernel já limitado pela banda da DRAM, o \emph{tiling} manual não reduz o tráfego que importa.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{gpu_block.pdf}
+\caption{GLUP/s com $N=8192$ em função do bloco de threads, ordenado pelo número de threads. Tracejado: cópia.}
+\label{fig:block}
+\end{figure}
+
+\paragraph{Mais trabalho por thread.} No \code{cuda\_coarse} (Figura~\ref{fig:gpuopt}, esquerda), $C=2$ dá um ganho pequeno: 16{,}05~GLUP/s com $128\times2$, praticamente empatado com a melhor \code{cuda\_naive} (16{,}23). A partir de $C=8$ o desempenho cai 7–11\% em relação ao melhor $C$: com menos threads há menos acessos em voo para esconder a latência da memória. A economia de leituras não traz ganho porque as leituras redundantes já eram atendidas pela cache.
+
+\paragraph{Bloqueio temporal na GPU.} O \code{cuda\_tb} (Figura~\ref{fig:gpuopt}, direita) atinge no máximo 15{,}9~GLUP/s ($32\times16$, $T=2$), igual à versão \code{cuda\_naive}. Para $T\ge3$ o desempenho cai, e com $T=6$ fica em 6–11~GLUP/s. Com $T=2$ e bloco $32\times16$, cada bloco lê 512 valores e escreve 336 para avançar 2 iterações, ou seja, 1{,}26 acessos por ponto e iteração, contra 2 na versão direta (37\% menos tráfego). A redução, porém, não se converte em tempo.
+
+Três fatores pesam contra:
+\begin{itemize}
+\item o trabalho redundante e as threads ociosas nas bordas do tile, que crescem com $T$ (com $T=4$ e $32\times32$, só 56\% das threads produzem saída);
+\item as fases separadas por \code{\_\_syncthreads}, que impedem a sobreposição entre carga e cálculo dentro do bloco;
+\item a baixa vazão em \code{double} da P5000: 1/32 da FP32, ou cerca de 35~GLUP/s de teto para 4 operações FP64 sem FMA por ponto.
+\end{itemize}
+O último fator não é o principal, porque em \code{float} o \code{cuda\_tb} também só empata com a versão direta (Tabela~\ref{tab:float}). Identificar o gargalo exato exigiria um \emph{profiler} (Nsight Compute), que não estava disponível no nó. Na CPU, ao contrário, o bloqueio temporal funciona: cada núcleo tem 1~MiB de L2 privada, enquanto um SM da Pascal tem 96~KiB de memória compartilhada para dividir entre os blocos residentes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{gpu_coarse.pdf}\hfill
+\includegraphics[width=0.49\textwidth]{gpu_tb.pdf}
+\caption{$N=8192$. Esquerda: \code{cuda\_coarse} em função de $C$ (pontos por thread). Direita: \code{cuda\_tb} em função de $T$ (iterações por kernel), para vários blocos (incluindo o halo).}
+\label{fig:gpuopt}
+\end{figure}
+
+\paragraph{Custo de lançamento e CUDA graphs.}\label{sec:graph} Cada iteração é um lançamento de kernel. Os lançamentos são assíncronos e se enfileiram enquanto o kernel anterior roda, então o custo só aparece quando o kernel é curto. A Figura~\ref{fig:graph} mostra que capturar os lançamentos em um CUDA graph reduz o tempo por iteração em 44\% com $N=128$ (de 3{,}1 para 1{,}7~$\mu$s) e em 11\% com $N=256$. A partir de $N=1024$ (68~$\mu$s por iteração) o ganho é desprezível. Grafos muito longos (200 lançamentos) voltam a perder um pouco.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{gpu_graph.pdf}
+\caption{\code{cuda\_naive}: tempo por iteração com CUDA graphs, relativo à execução sem graph, em função do número de lançamentos capturados por graph.}
+\label{fig:graph}
+\end{figure}
+
+\paragraph{Transferências host$\leftrightarrow$device.} Com 1000 iterações, as cópias representam cerca de 5\% de $t_{\text{total}}$ (Tabela~\ref{tab:transfer}), e o speedup com transferências fica só um pouco abaixo do speedup de cálculo (Tabela~\ref{tab:sizesp}). A memória \emph{page-locked} aumenta a banda de 4{,}5 para 11{,}3~GB/s (H2D) e de 5{,}3 para 13{,}2~GB/s (D2H), próximo do limite prático do PCIe~3.0~x16, e reduz a fração das cópias para cerca de 2\%. Com poucas iterações, as transferências dominariam o tempo total. O tempo H2D inclui a inicialização do segundo buffer na própria GPU (uma cópia D2D, $<$5\% de $t_{\text{h2d}}$).
+
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{4pt}
+\input{\tabdir/transfer.tex}
+\caption{Transferências da \code{cuda\_naive} (uma ida e uma volta por execução de 1000 iterações): banda e fração do tempo total, com memória do host \emph{pageable} e \emph{page-locked}.}
+\label{tab:transfer}
+\end{table}
+
+\subsection{Precisão simples}
+
+Em \code{float} cada ponto ocupa metade dos bytes. As versões limitadas por banda ficam, portanto, cerca de $2\times$ mais rápidas, em CPU e em GPU (Tabela~\ref{tab:float}). Há duas exceções:
+\begin{itemize}
+\item \code{omp} e \code{copy\_omp} com $N=2048$ ganham 3{,}6–6$\times$, porque em \code{float} os 32~MiB voltam a caber nas caches;
+\item o \code{omp\_tb} com $N=8192$ ganha só $1{,}6\times$: como ele já não depende da DRAM, reduzir os bytes ajuda menos, e o custo das cópias e da computação redundante passa a pesar.
+\end{itemize}
+A GPU em \code{float} (30{,}6~GLUP/s com \code{cuda\_naive}) empata com o \code{omp\_tb} em \code{double}.
+
+\begin{table}[H]
+\centering\small
+\input{\tabdir/float.tex}
+\caption{Tempo de cálculo em \code{double} e \code{float} (configurações padrão; 32 threads na CPU).}
+\label{tab:float}
+\end{table}
+
+\section{Gargalos identificados}
+
+\begin{enumerate}
+\item \textbf{Banda de memória} é o gargalo de todas as versões sem reuso temporal, em CPU e GPU. Elas atingem o teto medido pela cópia, então não há ganho possível por ajustes de paralelização: só reduzindo o tráfego. Na CPU, o teto de 96~GB/s efetivos corresponde a cerca de 145~GB/s reais: a escrita de $v$ primeiro traz a linha para a cache (\emph{write-allocate}), o que soma uma terceira passada pela memória. Isso dá cerca de 57\% do pico teórico. Escritas não-temporais (\emph{streaming stores}) eliminariam a leitura extra e são o próximo passo natural.
+\item \textbf{Localidade de NUMA e binding.} Na CPU, metade da banda só é acessível com threads nos dois soquetes (\code{spread}). Sem binding, a perda é de 5–10\%.
+\item \textbf{Overhead de sincronização} em problemas pequenos: o fork/join por iteração na \code{omp\_naive} e o lançamento de kernel na GPU. Uma região paralela única e os CUDA graphs reduzem esse custo.
+\item \textbf{Capacidade de cache} limita o bloqueio temporal. Na CPU, a L2 privada de 1~MiB define os tiles e o $T$ ideais, e o hyperthreading prejudica porque divide a L2. Na GPU, a memória compartilhada pequena, as barreiras e a FP64 lenta impediram ganhos com o \code{cuda\_tb} nesta arquitetura.
+\end{enumerate}
+
+\section{Conclusões}
+
+As três versões produzem resultados idênticos bit a bit em todas as configurações testadas. Em matrizes grandes, a GPU (Quadro P5000) é $2{,}6\times$ mais rápida que a CPU de 32 núcleos com OpenMP simples, porque tem $2{,}6\times$ mais banda; as duas operam no teto de banda medido. As otimizações que não mudam o tráfego (memória compartilhada, coarsening, ajuste de bloco, \emph{first touch}) têm efeito pequeno ou negativo, e essa conclusão vem diretamente da comparação com os tetos de cópia. A otimização que mais rendeu foi o bloqueio temporal na CPU, que quebrou o teto de banda e fez a CPU superar a GPU em \code{double} ($30$ contra $16$~GLUP/s; $48\times$ o sequencial). Nas GPUs, a mesma ideia precisaria de uma implementação mais elaborada (por exemplo, \emph{streaming} ao longo de uma dimensão com registradores~\cite{holewinski}) e de uma GPU com FP64 rápida para valer a pena. Em problemas pequenos, o que limita é o overhead de sincronização e de lançamento, e não a banda.
+
+\section{Reprodução}\label{sec:repro}
+
+\begin{verbatim}
+git clone https://github.com/mo652-26s2/wladimir_Jacobi_openmp_cuda.git
+cd wladimir_Jacobi_openmp_cuda     # cluster: slurm/cluster.env
+sbatch -p p5000 --gres=gpu:1 slurm/build.sbatch   # testes de corretude
+slurm/submit.sh r1 cpu gpu                         # 9 campanhas, nó exclusivo
+python3 analysis/analyze.py results/r1 -o analysis/out
+python3 analysis/report_tables.py
+cd relatorio && latexmk -pdf relatorio.tex
+\end{verbatim}
+Compilação manual: \code{scripts/build.sh Release build} (CPU e CUDA, se houver \code{nvcc}) e \code{-DJACOBI\_FLOAT=ON} para precisão simples. Uso: \code{jacobi -v VARIANTE -n N -i ITERS [...]}; \code{jacobi -l} lista as versões. Os resultados brutos estão em \code{results/r1}.
+
+\begin{thebibliography}{9}
+\bibitem{roofline} S.~Williams, A.~Waterman, D.~Patterson. Roofline: an insightful visual performance model for multicore architectures. \emph{Communications of the ACM}, 52(4), 2009.
+\bibitem{krishnamoorthy} S.~Krishnamoorthy, M.~Baskaran, U.~Bondhugula, J.~Ramanujam, A.~Rountev, P.~Sadayappan. Effective automatic parallelization of stencil computations. \emph{PLDI}, 2007.
+\bibitem{datta} K.~Datta et al. Stencil computation optimization and auto-tuning on state-of-the-art multicore architectures. \emph{SC}, 2008.
+\bibitem{holewinski} J.~Holewinski, L.-N.~Pouchet, P.~Sadayappan. High-performance code generation for stencil computations on GPU architectures. \emph{ICS}, 2012.
+\end{thebibliography}
+
+\end{document}

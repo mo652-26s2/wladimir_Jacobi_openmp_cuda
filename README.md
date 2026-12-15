@@ -78,7 +78,9 @@ sbatch -p p5000 --gres=gpu:1 slurm/build.sbatch     # testes de corretude CPU + 
 slurm/submit.sh r1 cpu                              # campanhas CPU (nó exclusivo, em sequência)
 slurm/submit.sh r1 gpu                              # campanhas GPU
 squeue -u $USER
-python3 analysis/analyze.py results/r1 -o analysis/out
+python3 analysis/analyze.py results/r1 -o analysis/out   # figuras e tabelas
+python3 analysis/report_tables.py                        # tabelas LaTeX do relatório
+cd relatorio && latexmk -pdf relatorio.tex               # relatorio/relatorio.pdf
 ```
 Variáveis do `slurm/submit.sh`: `CPU_PART`, `GPU_PART`, `GPU_GRES`, `GPU_EXCLUSIVE`,
 `SBATCH_EXTRA` (conta, `--nodelist`), `REPS`, `ITERS`. As campanhas usam `NT` = núcleos
@@ -111,5 +113,8 @@ src/jacobi_cuda.cu  kernels CUDA, graphs, transferências
 src/verify.c        referência (com cache) e comparação elemento a elemento
 scripts/            setup.sh, build.sh, test_local.sh, campaigns.sh
 slurm/              cluster.env, build.sbatch, run.sbatch, submit.sh
-analysis/analyze.py tabelas (CSV/LaTeX) e figuras
+analysis/analyze.py tabelas (CSV/LaTeX) e figuras -> analysis/out
+analysis/report_tables.py  tabelas do relatório -> analysis/out/tex
+results/r1/         resultados brutos da rodada usada no relatório (dl-09)
+relatorio/          relatorio.tex e relatorio.pdf
 ```

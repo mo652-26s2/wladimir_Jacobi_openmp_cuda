@@ -1,0 +1,18 @@
+\begin{tabular}{llrrrr}
+\toprule
+versão & melhor configuração & \multicolumn{2}{c}{GLUP/s} & GB/s & speedup \\
+ & & padrão & melhor & efetivos & \\
+\midrule
+\code{seq} & -- & 0{,}63 & 0{,}63 & 10 & 1{,}0 \\
+\code{omp\_naive} & 32 threads & 5{,}98 & 6{,}03 & 96 & 9{,}6 \\
+\code{omp} & 32 threads, spread & 6{,}02 & 6{,}02 & 96 & 9{,}6 \\
+\code{omp\_tb} & $T=16$, tile $64\times512$ & 17{,}83 & 30{,}03 & 480 & 47{,}9 \\
+\code{cuda\_naive} & bloco $32\times1$ & 15{,}73 & 16{,}23 & 260 & 25{,}9 \\
+\code{cuda\_shared} & bloco $32\times4$ & 13{,}39 & 14{,}79 & 237 & 23{,}6 \\
+\code{cuda\_coarse} & bloco $128\times2$, $C=2$ & 13{,}49 & 16{,}05 & 257 & 25{,}6 \\
+\code{cuda\_tb} & bloco $32\times16$, $T=2$ & 14{,}96 & 15{,}87 & 254 & 25{,}3 \\
+\midrule
+\code{copy\_omp} & 32 threads & 6{,}03 & 6{,}03 & 97 & 9{,}6 \\
+\code{copy\_cuda} & bloco $32\times8$ & 15{,}85 & 15{,}85 & 254 & 25{,}3 \\
+\bottomrule
+\end{tabular}

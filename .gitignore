@@ -1,8 +1,12 @@
 build*/
 ref/
 results/*/*/last.out
-analysis/out/
 *.o
 __pycache__/
 .DS_Store
 j_build-*.out
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.fls
+relatorio/*.fdb_latexmk

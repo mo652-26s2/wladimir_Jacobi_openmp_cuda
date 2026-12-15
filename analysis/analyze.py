@@ -66,6 +66,7 @@ def summarize(d):
 def save(fig, out, name):
     fig.tight_layout()
     fig.savefig(os.path.join(out, "figs", name), bbox_inches="tight")
+    fig.savefig(os.path.join(out, "figs", name.replace(".png", ".pdf")), bbox_inches="tight")
     plt.close(fig)
 
 
@@ -80,28 +81,37 @@ def seq_time(s):
 
 
 # ------------------------------------------------------------------ figuras
+def plain_log(ax, axis="y"):
+    f = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")
+    (ax.yaxis if axis == "y" else ax.xaxis).set_major_formatter(f)
+    (ax.yaxis if axis == "y" else ax.xaxis).set_minor_formatter(matplotlib.ticker.NullFormatter())
+
+
 def fig_size(s, out, tables):
     q = s[(s.campaign.isin(["cpu_size", "gpu_size"])) & (s.tag == "size")]
     if q.empty:
         return
     tseq = seq_time(s)
-    fig, axs = plt.subplots(1, 2, figsize=(9, 3.6))
-    for v in CPU + GPU + ["copy_omp", "copy_cuda"]:
-        r = q[q.variant == v].sort_values("n")
-        if r.empty:
-            continue
-        line(axs[0], r.n, r.t_comp, v)
-        line(axs[1], r.n, r.glups, v)
-    for ax in axs:
-        ax.set_xscale("log", base=2)
-        ax.set_yscale("log")
-        ax.set_xlabel("N")
-    axs[0].set_ylabel("tempo de cálculo (s)")
-    axs[1].set_ylabel("GLUP/s (bilhões de pontos/s)")
-    axs[1].legend(fontsize=7, ncol=2)
-    save(fig, out, "size_time_glups.png")
+    groups = [("CPU (32 núcleos)", CPU + ["copy_omp"]), ("GPU (Quadro P5000)", GPU + ["copy_cuda"])]
+    for metric, ylab, name, logy in [
+            ("glups", "GLUP/s (bilhões de pontos/s)", "size_glups.png", True),
+            ("gbs", "banda efetiva 2·sizeof(real)·GLUP/s (GB/s)", "size_bandwidth.png", True)]:
+        fig, axs = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+        for ax, (title, vs) in zip(axs, groups):
+            for v in vs:
+                r = q[q.variant == v].sort_values("n")
+                if not r.empty:
+                    line(ax, r.n, r[metric], v)
+            ax.set_xscale("log", base=2)
+            if logy:
+                ax.set_yscale("log")
+                plain_log(ax)
+            ax.set_title(title)
+            ax.set_xlabel("N")
+            ax.legend(fontsize=7)
+        axs[0].set_ylabel(ylab)
+        save(fig, out, name)
 
-    # speedup sobre o sequencial
     rows = []
     for _, r in q[q.variant.isin(CPU + GPU)].iterrows():
         ts = tseq.get((r.n, r.iters), np.nan)
@@ -110,57 +120,80 @@ def fig_size(s, out, tables):
                      "glups": r.glups, "gbs": r.gbs})
     sp = pd.DataFrame(rows)
     tables["size"] = sp
-    fig, ax = plt.subplots(figsize=(5.2, 3.6))
-    for v in CPU[1:] + GPU:
-        r = sp[(sp.variant == v)].dropna().sort_values("n")
-        if not r.empty:
-            line(ax, r.n, r.speedup_comp, v)
-    for v in GPU[:1]:
-        r = sp[(sp.variant == v)].dropna().sort_values("n")
-        if not r.empty:
-            ax.plot(r.n, r.speedup_total, color=COLOR[v], linestyle=":", marker=MARK[v],
-                    label=f"{v} (com transferências)")
-    ax.set_xscale("log", base=2)
-    ax.set_yscale("log")
-    ax.set_xlabel("N")
-    ax.set_ylabel("speedup sobre seq")
-    ax.legend(fontsize=7)
+    fig, axs = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+    for ax, (title, vs) in zip(axs, groups):
+        for v in [x for x in vs if x != "seq"]:
+            r = sp[sp.variant == v].dropna().sort_values("n")
+            if not r.empty:
+                line(ax, r.n, r.speedup_comp, v)
+        if "GPU" in title:
+            r = sp[sp.variant == "cuda_naive"].dropna().sort_values("n")
+            ax.plot(r.n, r.speedup_total, color=COLOR["cuda_naive"], linestyle=":",
+                    marker=MARK["cuda_naive"], label="cuda_naive + transferências")
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
+        plain_log(ax)
+        ax.set_title(title)
+        ax.set_xlabel("N")
+        ax.legend(fontsize=7)
+    axs[0].set_ylabel("speedup sobre seq")
     save(fig, out, "size_speedup.png")
 
-    # banda efetiva: fração da banda de cópia
-    fig, ax = plt.subplots(figsize=(5.2, 3.6))
-    for v in CPU + GPU + ["copy_omp", "copy_cuda"]:
-        r = q[q.variant == v].sort_values("n")
-        if not r.empty:
-            line(ax, r.n, r.gbs, v)
-    ax.set_xscale("log", base=2)
-    ax.set_xlabel("N")
-    ax.set_ylabel("banda efetiva 2·sizeof(real)·pontos/s (GB/s)")
-    ax.legend(fontsize=7, ncol=2)
-    save(fig, out, "size_bandwidth.png")
+    # transferências CPU<->GPU (tabela)
+    t = s[(s.variant == "cuda_naive") & s.tag.isin(["size", "size_pinned"])].copy()
+    if not t.empty:
+        t["mem"] = np.where(t.pinned == 1, "pinned", "pageable")
+        t["MB"] = t.n ** 2 * t.bytes / 1e6
+        t["h2d_GBs"] = t.MB / 1e3 / (t.t_h2d)
+        t["d2h_GBs"] = t.MB / 1e3 / t.t_d2h
+        t["frac_transf_pct"] = 100 * (t.t_h2d + t.t_d2h) / t.t_total
+        tables["transfer"] = t[["n", "mem", "MB", "t_h2d", "t_d2h", "h2d_GBs", "d2h_GBs",
+                                "t_comp", "t_total", "frac_transf_pct"]].sort_values(["n", "mem"])
 
-    # decomposição do tempo GPU
-    g = q[q.variant.isin(["cuda_naive"]) & (q.tag == "size")].sort_values("n")
-    gp = s[(s.tag == "size_pinned")].sort_values("n")
-    if not g.empty:
-        fig, ax = plt.subplots(figsize=(5.2, 3.4))
-        x = np.arange(len(g))
-        w = 0.38
-        for k, (dd, lab) in enumerate([(g, "pageable"), (gp, "pinned (-P)")]):
-            if dd.empty:
-                continue
-            tot = dd.t_total.values
-            b = 0
-            for col, c in [("t_h2d", "#257de0"), ("t_comp", "#f2a600"), ("t_d2h", "#00b894")]:
-                frac = dd[col].values / tot * 100
-                ax.bar(x + (k - 0.5) * w, frac, w - 0.04, bottom=b, color=c,
-                       label=col if k == 0 else None, edgecolor="white", linewidth=1)
-                b = b + frac
-        ax.set_xticks(x, g.n.values)
-        ax.set_xlabel("N  (barra esquerda: host pageable; direita: pinned, -P)")
-        ax.set_ylabel("% do tempo total (cuda_naive)")
-        ax.legend(fontsize=7, loc="lower left")
-        save(fig, out, "gpu_breakdown.png")
+
+def fig_best(s, out, tables):
+    """Melhor configuração de cada versão em N=NB (double), com tetos de banda."""
+    NB = 8192
+    q = s[(s.n == NB) & (s.real == "double") & ~s.campaign.isin(["cpu_threads"])]
+    if q.empty:
+        return
+    rows = []
+    for v in CPU + GPU + ["copy_omp", "copy_cuda"]:
+        r = q[q.variant == v]
+        if r.empty:
+            continue
+        b = r.loc[r.t_comp.idxmin()]
+        d = r[r.tag == "size"]
+        rows.append({"variant": v, "glups_padrao": d.glups.iloc[0] if len(d) else np.nan,
+                     "glups_melhor": b.glups, "gbs_melhor": b.gbs, "t_comp": b.t_comp,
+                     "config": f"T={b.tb} tile={b.ti}x{b.tj}" if v == "omp_tb" else
+                               f"bloco={b.bx}x{b.by} C={b.coarsen} T={b.tb} G={b.graph}" if v.startswith("cuda") else
+                               f"threads={b.threads} ft={b.first_touch} {b.tag}"})
+    bt = pd.DataFrame(rows)
+    ts = seq_time(s).get((NB, q.iters.iloc[0]), np.nan)
+    bt["speedup_melhor"] = ts / bt.t_comp
+    tables["best"] = bt
+    vs = [v for v in CPU + GPU if v in set(bt.variant)]
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    x = np.arange(len(vs))
+    for i, v in enumerate(vs):
+        r = bt[bt.variant == v].iloc[0]
+        ax.bar(i, r.glups_melhor, 0.62, color=COLOR[v])
+        if not np.isnan(r.glups_padrao) and r.glups_padrao < r.glups_melhor * 0.97:
+            ax.plot([i - 0.31, i + 0.31], [r.glups_padrao] * 2, color="#191919", lw=1)
+        ax.text(i, r.glups_melhor * 1.02, f"{r.glups_melhor:.1f}", ha="center", va="bottom",
+                fontsize=7, color="#191919")
+    for v, lab in [("copy_omp", "teto de cópia CPU"), ("copy_cuda", "teto de cópia GPU")]:
+        r = bt[bt.variant == v]
+        if len(r):
+            ax.axhline(r.glups_melhor.iloc[0], color="#9c9c9c", ls="--", lw=1, zorder=0)
+            ax.text(-0.45, r.glups_melhor.iloc[0] + 0.3, lab, ha="left", va="bottom",
+                    fontsize=7, color="#666666")
+    ax.set_xticks(x, vs, rotation=20)
+    ax.set_ylabel(f"GLUP/s, N = {NB} (double)")
+    ax.set_axisbelow(True)
+    ax.grid(axis="x", visible=False)
+    save(fig, out, "best_n8192.png")
 
 
 def fig_threads(s, out, tables):
@@ -249,6 +282,7 @@ def fig_tb(s, out, tables):
             lab = "GLUP/s"
         ax = axs[0][j]
         im = ax.imshow(p.values, cmap="Blues", aspect="auto")
+        ax.grid(False)
         ax.set_xticks(range(len(p.columns)), p.columns)
         ax.set_yticks(range(len(p.index)), p.index)
         ax.set_xlabel("T (iterações por bloco temporal)")
@@ -270,16 +304,23 @@ def fig_gpu_block(s, out, tables):
     if not b.empty:
         b["bloco"] = b.bx.astype(str) + "x" + b.by.astype(str)
         p = b.pivot_table(index="bloco", columns="variant", values="glups")
-        p = p.loc[sorted(p.index, key=lambda k: (int(k.split("x")[0]) * int(k.split("x")[1]), k))]
+        p = p.loc[sorted(p.index, key=lambda k: (int(k.split("x")[0]) * int(k.split("x")[1]),
+                                                 int(k.split("x")[1]), k))]
         fig, ax = plt.subplots(figsize=(6.4, 3.4))
         x = np.arange(len(p))
         w = 0.4
         for k, v in enumerate([c for c in ["cuda_naive", "cuda_shared"] if c in p]):
             ax.bar(x + (k - 0.5) * w, p[v], w - 0.04, color=COLOR[v], label=v)
+        cp = s[(s.variant == "copy_cuda") & (s.n == b.n.iloc[0]) & (s.real == "double")].glups
+        if len(cp):
+            ax.axhline(cp.max(), color="#9c9c9c", ls="--", lw=1)
+            ax.text(len(p) - 0.5, cp.max(), "teto de cópia", ha="right", va="bottom", fontsize=7,
+                    color="#666666")
         ax.set_xticks(x, p.index, rotation=45)
         ax.set_xlabel("bloco de threads (X x Y)")
         ax.set_ylabel("GLUP/s")
-        ax.legend(fontsize=7)
+        ax.set_axisbelow(True)
+        ax.legend(fontsize=7, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
         save(fig, out, "gpu_block.png")
         tables["gpu_block"] = b[["variant", "bx", "by", "t_comp", "glups", "gbs"]]
     for tag, par, name, xl in [("coarse", "coarsen", "gpu_coarse.png", "C (pontos por thread)"),
@@ -308,20 +349,22 @@ def fig_graph(s, out, tables):
         return
     q = q.copy()
     q["us_iter"] = q.t_comp / q.iters * 1e6
-    fig, ax = plt.subplots(figsize=(5.2, 3.4))
+    base = q[(q.variant == "cuda_naive") & (q.graph == 0)].set_index("n").us_iter
+    q["rel"] = q.us_iter / q.n.map(base)
+    fig, ax = plt.subplots(figsize=(5.2, 3.3))
     styles = ["-", "--", ":", "-.", (0, (1, 3))]
-    for k, (n, r) in enumerate(q[q.variant == "cuda_naive"].groupby("n")):
+    for k, (n, r) in enumerate(q[(q.variant == "cuda_naive") & (q.graph > 0)].groupby("n")):
         r = r.sort_values("graph")
-        x = r.graph.replace(0, 1)
-        ax.plot(x, r.us_iter, color=COLOR["cuda_naive"], marker=MARK["cuda_naive"],
-                linestyle=styles[k % 5], label=f"N={n}")
+        ax.plot(r.graph, r.rel, color=COLOR["cuda_naive"], marker=MARK["cuda_naive"],
+                linestyle=styles[k % 5], label=f"N={n} ({base[n]:.1f} µs/it sem graph)")
+    ax.axhline(1, color="#c2c2c2", lw=1)
     ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlabel("lançamentos por CUDA graph (1 = sem graph)")
-    ax.set_ylabel("tempo por iteração (µs)")
+    plain_log(ax, "x")
+    ax.set_xlabel("lançamentos de kernel por CUDA graph")
+    ax.set_ylabel("tempo por iteração / sem graph")
     ax.legend(fontsize=7)
     save(fig, out, "gpu_graph.png")
-    tables["gpu_graph"] = q[["variant", "n", "graph", "t_comp", "us_iter", "glups"]]
+    tables["gpu_graph"] = q[["variant", "n", "graph", "t_comp", "us_iter", "rel", "glups"]]
 
 
 def float_table(s, tables):
@@ -356,6 +399,7 @@ def main():
     s.to_csv(os.path.join(a.out, "summary.csv"), index=False)
     tables = {}
     fig_size(s, a.out, tables)
+    fig_best(s, a.out, tables)
     fig_threads(s, a.out, tables)
     fig_numa(s, a.out, tables)
     fig_tb(s, a.out, tables)

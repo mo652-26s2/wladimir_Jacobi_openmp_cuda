@@ -1,0 +1,14 @@
+variant,real,configs,n_max,max_abs,max_rel,ok
+cuda_coarse,double,32,16384,0.0,0.0,OK
+cuda_coarse,float,2,8192,0.0,0.0,OK
+cuda_naive,double,59,16384,0.0,0.0,OK
+cuda_naive,float,2,8192,0.0,0.0,OK
+cuda_shared,double,20,16384,0.0,0.0,OK
+cuda_tb,double,31,16384,0.0,0.0,OK
+cuda_tb,float,2,8192,0.0,0.0,OK
+omp,double,40,16384,0.0,0.0,OK
+omp,float,2,8192,0.0,0.0,OK
+omp_naive,double,38,16384,0.0,0.0,OK
+omp_tb,double,90,16384,0.0,0.0,OK
+omp_tb,float,2,8192,0.0,0.0,OK
+seq,double,5,8192,0.0,0.0,OK

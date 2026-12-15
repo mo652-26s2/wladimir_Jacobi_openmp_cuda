@@ -1,0 +1,16 @@
+\begin{tabular}{lrrrrlr}
+\toprule
+variant & glups_padrao & glups_melhor & gbs_melhor & t_comp & config & speedup_melhor \\
+\midrule
+seq & 0.6273 & 0.6273 & 10.04 & 106.9 & threads=1 ft=0 size & 1 \\
+omp_naive & 5.977 & 6.027 & 96.43 & 11.13 & threads=32 ft=0 numa_spread & 9.607 \\
+omp & 6.024 & 6.024 & 96.39 & 11.13 & threads=32 ft=1 size & 9.603 \\
+omp_tb & 17.83 & 30.03 & 480.4 & 2.234 & T=16 tile=64x512 & 47.86 \\
+cuda_naive & 15.73 & 16.23 & 259.7 & 4.132 & bloco=32x1 C=0 T=0 G=0 & 25.88 \\
+cuda_shared & 13.39 & 14.79 & 236.7 & 4.534 & bloco=32x4 C=0 T=0 G=0 & 23.58 \\
+cuda_coarse & 13.49 & 16.05 & 256.8 & 4.179 & bloco=128x2 C=2 T=0 G=0 & 25.58 \\
+cuda_tb & 14.96 & 15.87 & 254 & 4.225 & bloco=32x16 C=0 T=2 G=0 & 25.31 \\
+copy_omp & 6.032 & 6.032 & 96.51 & 11.12 & threads=32 ft=1 size & 9.615 \\
+copy_cuda & 15.85 & 15.85 & 253.6 & 4.232 & threads=0 ft=1 size & 25.26 \\
+\bottomrule
+\end{tabular}
